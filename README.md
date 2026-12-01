@@ -6,7 +6,7 @@
 관리자 페이지에서 바꿀 수 있습니다. **글 하나를 고치려고 개발자를 부를 일이 없도록**
 만드는 것이 목표였습니다.
 
-운영 중인 사이트: https://jaehoonjeong.com
+직접 띄워 보려면 → [배포 안내](deploy/README.md)
 
 ---
 
@@ -199,15 +199,41 @@ mvn spring-boot:run
 
 | 변수 | 설명 |
 | --- | --- |
+| `DB_HOST` | 데이터베이스 주소. 같은 서버면 `localhost`, 컨테이너면 `db` (기본 `localhost`) |
+| `DB_NAME` | 데이터베이스 이름 (기본 `portfolio_prod`) |
+| `DB_USERNAME` | 데이터베이스 계정 (기본 `portfolio`) |
 | `DB_PASSWORD` | 데이터베이스 비밀번호 |
 | `ADMIN_USERNAME` | 관리자 계정 초기 아이디 |
 | `ADMIN_PASSWORD` | 관리자 계정 초기 비밀번호 |
 | `ADMIN_RESET_PASSWORD` | `true` 로 한 번 재시작하면 위 값으로 계정 초기화 (평소 `false`) |
 | `CORS_ALLOWED_ORIGINS` | 허용할 도메인 (쉼표로 구분). 같은 도메인에서만 쓰면 비워 둡니다 |
 | `SITE_BASE_URL` | 공유용 메타 태그에 쓸 절대 주소. 보통은 비워 두면 요청에서 알아냅니다 |
+| `UPLOAD_DIR` | 업로드 파일 저장 경로 (기본 `/opt/portfolio/uploads`) |
 
 관리자 계정은 최초 실행 시 위 값으로 만들어지고, 이후에는 관리자 페이지에서 변경한
 값이 DB에 저장됩니다.
+
+---
+
+## 배포
+
+Oracle Cloud 의 평생 무료 VM 한 대와 Cloudflare 로 띄우는 방법을
+[deploy/README.md](deploy/README.md) 에 단계별로 적어 두었습니다.
+
+```
+방문자 → Cloudflare (DNS · HTTPS · 캐시) → VM : Caddy → 앱 → MariaDB
+```
+
+VM 에서 컨테이너 세 개가 돕니다. 인증서는 Caddy 가 자동으로 받아 갱신하고,
+작품 이미지와 데이터베이스는 이름 있는 볼륨에 남습니다.
+
+```bash
+cd deploy
+cp .env.example .env    # 도메인과 비밀번호 채우기
+docker compose up -d --build
+```
+
+무료가 아닌 건 도메인 하나뿐입니다 (연 1~2만원).
 
 ---
 

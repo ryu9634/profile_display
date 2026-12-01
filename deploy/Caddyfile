@@ -1,0 +1,38 @@
+# Caddy 는 도메인만 적어 주면 Let's Encrypt 인증서를 알아서 받고 갱신합니다.
+# nginx + certbot 조합을 대신합니다.
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	# 뒤에 있는 앱에게 원래 요청이 https 였고 클라이언트가 누구인지 알려줍니다.
+	# (Spring 쪽 server.forward-headers-strategy=native 가 이 헤더를 읽습니다)
+	#
+	# Cloudflare 를 거쳐 들어오면 X-Forwarded-For 의 끝에 Cloudflare 의 IP 가
+	# 붙습니다. 그대로 두면 앱이 모든 방문자를 같은 IP 로 보게 되고,
+	# 로그인 시도 제한이 전 세계를 한 덩어리로 묶어 버립니다.
+	# Cloudflare 가 원래 접속자를 담아 주는 CF-Connecting-IP 로 덮어씁니다.
+	@cloudflare header CF-Connecting-IP *
+	handle @cloudflare {
+		reverse_proxy app:8080 {
+			header_up X-Forwarded-For {http.request.header.CF-Connecting-IP}
+		}
+	}
+
+	# Cloudflare 를 거치지 않고 직접 들어온 경우 (인증서 발급 때 등)
+	handle {
+		reverse_proxy app:8080
+	}
+
+	# 업로드 용량은 앱에서도 10MB 로 제한하지만, 앞단에서 먼저 끊어
+	# 큰 요청이 애초에 앱까지 가지 않게 합니다.
+	request_body {
+		max_size 12MB
+	}
+
+	log {
+		output file /data/access.log {
+			roll_size 10MB
+			roll_keep 3
+		}
+	}
+}
